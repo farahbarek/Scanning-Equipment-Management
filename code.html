@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Outil de Gestion de Scanners (Dark Theme)</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1e293b; 
+            color: #e2e8f0; 
+        }
+        .container-shadow {
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+        }
+        
+        input:not([type="checkbox"]), select, textarea {
+            background-color: #334155; 
+            border: 1px solid #475569; 
+            color: #e2e8f0;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: #14b8a6; 
+            box-shadow: 0 0 0 1px #14b8a6;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 sm:p-8 flex items-start justify-center">
+
+    <div class="w-full max-w-5xl bg-slate-900 container-shadow rounded-xl p-6 md:p-10">
+        <h1 class="text-3xl font-extrabold text-teal-400 mb-2 border-b border-slate-700 pb-2">
+            Gestion des Équipements de Scanning
+        </h1>
+        <p class="text-slate-400 mb-8">Inventaire, Rapports de Qualité et Calculs Spécifiques.</p>
+
+        
+        <div class="flex flex-wrap gap-2 mb-8 border-b border-slate-700">
+            <button data-target="dashboard-view" id="tab-dashboard" class="tab-button px-4 py-2 rounded-t-lg text-sm font-medium transition duration-150 bg-teal-600 text-white">Tableau de Bord</button>
+            <button data-target="inventory-view" class="tab-button px-4 py-2 rounded-t-lg text-sm font-medium transition duration-150 hover:bg-slate-700">Inventaire</button>
+            <button data-target="report-view" class="tab-button px-4 py-2 rounded-t-lg text-sm font-medium transition duration-150 hover:bg-slate-700">Nouveau Rapport</button>
+            <button data-target="calculations-view" class="tab-button px-4 py-2 rounded-t-lg text-sm font-medium transition duration-150 hover:bg-slate-700">Calculs</button>
+        </div>
+
+        
+        <div id="global-message-area" class="mt-3 text-center text-sm font-medium hidden"></div>
+
+        
+        <div id="app-content-views">
+
+            
+            <div id="dashboard-view" class="view-content hidden">
+                <h2 class="text-2xl font-semibold text-teal-400 mb-4">Statistiques et Conformité</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    
+                    <div class="p-6 bg-slate-800 rounded-lg border border-slate-700">
+                        <p class="text-sm text-slate-400">Total Scanners</p>
+                        <p id="dashboard-total-scanners" class="text-3xl font-bold text-white mt-1">0</p>
+                    </div>
+                    
+                    <div class="p-6 bg-slate-800 rounded-lg border border-slate-700">
+                        <p class="text-sm text-slate-400">Rapports Non-Conformes</p>
+                        <p id="dashboard-non-conform" class="text-3xl font-bold text-red-400 mt-1">0</p>
+                    </div>
+                    
+                    <div class="p-6 bg-slate-800 rounded-lg border border-slate-700">
+                        <p class="text-sm text-slate-400">Maintenance Prévue (Total)</p>
+                        <p id="dashboard-maintenance-count" class="text-3xl font-bold text-yellow-400 mt-1">0</p>
+                    </div>
+                </div>
+
+                <h3 class="text-xl font-semibold text-slate-300 mt-8 mb-4 border-b border-slate-700 pb-2">Derniers Rapports de Qualité</h3>
+                <div id="latest-reports-list" class="space-y-4">
+                    <p class="text-center p-4 bg-slate-800 text-slate-500 rounded-lg">Aucun rapport enregistré.</p>
+                </div>
+            </div>
+
+            
+            <div id="inventory-view" class="view-content hidden">
+                <h2 class="text-2xl font-semibold text-teal-400 mb-4">Gestion de l'Inventaire</h2>
+
+                
+                <div class="p-6 bg-slate-800 rounded-lg border border-slate-700 mb-8">
+                    <h3 class="text-xl font-semibold text-slate-300 mb-4">Ajouter un Équipement</h3>
+                    <form id="add-scanner-form" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="scanner_name" class="block text-sm font-medium mb-1">Nom du scanner</label>
+                                <input type="text" id="scanner_name" name="scanner_name" required 
+                                       class="w-full p-2 rounded-lg">
+                            </div>
+                            <div>
+                                <label for="model" class="block text-sm font-medium mb-1">Modèle</label>
+                                <input type="text" id="model" name="model" required 
+                                       class="w-full p-2 rounded-lg">
+                            </div>
+                            <div>
+                                <label for="manufacturer" class="block text-sm font-medium mb-1">Fabricant</label>
+                                <input type="text" id="manufacturer" name="manufacturer" required 
+                                       class="w-full p-2 rounded-lg">
+                            </div>
+                            <div>
+                                <label for="year" class="block text-sm font-medium mb-1">Année de fabrication</label>
+                                <select id="year" name="year" required class="w-full p-2 rounded-lg bg-slate-700">
+                                    <option value="">Sélectionner une année</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="location" class="block text-sm font-medium mb-1">Emplacement</label>
+                                <input type="text" id="location" name="location" required 
+                                       class="w-full p-2 rounded-lg">
+                            </div>
+                        </div>
+                        <div class="pt-4">
+                            <button type="submit" class="w-full p-3 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-lg transition duration-150">
+                                Enregistrer l'Équipement
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                
+                <h3 class="text-xl font-semibold text-slate-300 mb-4">Inventaire Actuel</h3>
+                <div id="scanners-inventory" class="space-y-3">
+                    <p id="no-scanners-msg" class="text-center p-4 bg-slate-800 text-slate-500 rounded-lg">
+                        Aucun scanner enregistré.
+                    </p>
+                </div>
+            </div>
+
+            
+            <div id="report-view" class="view-content hidden">
+                <h2 class="text-2xl font-semibold text-teal-400 mb-4">Saisie de Rapport de Qualité / Maintenance</h2>
+
+                <div class="p-6 bg-slate-800 rounded-lg border border-slate-700">
+                    <form id="qualite-report-form" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            
+                            
+                            <div>
+                                <label for="report_scanner_id" class="block text-sm font-medium mb-1">Scanner Cible</label>
+                                <select id="report_scanner_id" name="report_scanner_id" required 
+                                        class="w-full p-2 rounded-lg bg-slate-700">
+                                    <option value="">Sélectionner un scanner...</option>
+                                    
+                                </select>
+                                <p id="scanner-link-hint" class="text-xs text-red-400 mt-1 hidden">
+                                    Veuillez d'abord ajouter un scanner dans l'onglet Inventaire.
+                                </p>
+                            </div>
+
+                            
+                            <div>
+                                <label for="conformity" class="block text-sm font-medium mb-1">Statut de Conformité</label>
+                                <select id="conformity" name="conformity" required 
+                                        class="w-full p-2 rounded-lg bg-slate-700">
+                                    <option value="Conforme">Conforme (Vert)</option>
+                                    <option value="Non Conforme - Mineur">Non Conforme - Mineur (Jaune)</option>
+                                    <option value="Non Conforme - Critique">Non Conforme - Critique (Rouge)</option>
+                                </select>
+                            </div>
+
+                            <!-- Date de Maintenance Prévue -->
+                            <div>
+                                <label for="maintenance_date" class="block text-sm font-medium mb-1">Maintenance Prévue pour (Date)</label>
+                                <input type="date" id="maintenance_date" name="maintenance_date" 
+                                       class="w-full p-2 rounded-lg">
+                            </div>
+
+                             <!-- Date du Rapport -->
+                            <div>
+                                <label for="report_date" class="block text-sm font-medium mb-1">Date du Rapport</label>
+                                <input type="date" id="report_date" name="report_date" required 
+                                       class="w-full p-2 rounded-lg">
+                            </div>
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="pt-2">
+                            <label for="notes" class="block text-sm font-medium mb-1">Notes / Description de la Maintenance</label>
+                            <textarea id="notes" name="notes" rows="3" class="w-full p-2 rounded-lg"></textarea>
+                        </div>
+                        
+                        <div class="pt-4">
+                            <button type="submit" class="w-full p-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg transition duration-150">
+                                Enregistrer le Rapport
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <h3 class="text-xl font-semibold text-slate-300 mt-8 mb-4 border-b border-slate-700 pb-2">Historique des Rapports</h3>
+                <div id="reports-history-list" class="space-y-4">
+                    <p class="text-center p-4 bg-slate-800 text-slate-500 rounded-lg">Aucun rapport de qualité enregistré.</p>
+                </div>
+
+            </div>
+
+            <!-- 4. Calculs (Placeholders) -->
+            <div id="calculations-view" class="view-content hidden">
+                <h2 class="text-2xl font-semibold text-teal-400 mb-4">Outils de Calculs Spécifiques</h2>
+                
+                <!-- Calcul du Taux de Dose -->
+                <div class="p-6 bg-slate-800 rounded-lg border border-slate-700 mb-6">
+                    <h3 class="text-xl font-semibold text-slate-300 mb-4">Taux de Dose (Dose Rate)</h3>
+                    <form id="dose-rate-form" class="space-y-4">
+                        <input type="number" placeholder="Distance (m)" step="0.01" class="w-full p-2 rounded-lg" required>
+                        <input type="number" placeholder="Activité de la Source (Bq)" class="w-full p-2 rounded-lg" required>
+                        <button type="submit" class="w-full p-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg transition duration-150">Calculer le Taux</button>
+                        <p id="dose-rate-result" class="mt-2 text-lg font-bold text-center text-green-400"></p>
+                    </form>
+                </div>
+
+                <!-- Calcul de l'Efficacité -->
+                <div class="p-6 bg-slate-800 rounded-lg border border-slate-700">
+                    <h3 class="text-xl font-semibold text-slate-300 mb-4">Efficacité du Détecteur (Efficiency)</h3>
+                    <form id="efficiency-form" class="space-y-4">
+                        <input type="number" placeholder="Comptage Net (cps)" class="w-full p-2 rounded-lg" required>
+                        <input type="number" placeholder="Flux Incident (particules/s)" class="w-full p-2 rounded-lg" required>
+                        <button type="submit" class="w-full p-3 bg-yellow-600 hover:bg-yellow-700 text-white font-bold rounded-lg transition duration-150">Calculer l'Efficacité</button>
+                        <p id="efficiency-result" class="mt-2 text-lg font-bold text-center text-yellow-400"></p>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Clés pour le stockage local
+        const INVENTORY_KEY = 'scanner_inventory';
+        const REPORTS_KEY = 'scanner_reports';
+
+        // --- Fonctions de Stockage Local (Astuce JSON) ---
+
+        /**
+         * Récupère les données à partir du localStorage et les parse en objet JavaScript.
+         * @param {string} key - Clé de stockage (INVENTORY_KEY ou REPORTS_KEY).
+         * @returns {Array} Liste des objets.
+         */
+        function getItems(key) {
+            try {
+                const data = localStorage.getItem(key);
+                return data ? JSON.parse(data) : [];
+            } catch (e) {
+                console.error(`Erreur lors de la lecture des données pour la clé ${key}:`, e);
+                return [];
+            }
+        }
+
+        /**
+         * Sauvegarde la liste d'objets dans le localStorage après l'avoir stringifiée.
+         * @param {string} key - Clé de stockage.
+         * @param {Array} items - Liste des objets à sauvegarder.
+         */
+        function saveItems(key, items) {
+            try {
+                localStorage.setItem(key, JSON.stringify(items));
+                return true;
+            } catch (e) {
+                console.error(`Erreur lors de la sauvegarde des données pour la clé ${key}:`, e);
+                showMessage(document.getElementById('global-message-area'), 'Erreur de sauvegarde des données (espace plein?).', 'bg-red-900 text-red-300');
+                return false;
+            }
+        }
+
+        // --- GESTION DE L'INVENTAIRE ---
+
+        /**
+         * Gère l'ajout/mise à jour d'un scanner.
+         */
+        function handleAddOrUpdateScanner(event) {
+            event.preventDefault();
+            const form = event.target;
+            
+            const newScanner = {
+                id: Date.now(), // ID unique
+                name: form.scanner_name.value.trim(),
+                model: form.model.value.trim(),
+                manufacturer: form.manufacturer.value.trim(),
+                year: parseInt(form.year.value),
+                location: form.location.value.trim(),
+                date_added: new Date().toLocaleDateString('fr-FR')
+            };
+
+            const scanners = getItems(INVENTORY_KEY);
+            scanners.push(newScanner);
+            
+            if (saveItems(INVENTORY_KEY, scanners)) {
+                form.reset();
+                renderScanners();
+                populateScannerSelect(); // Mise à jour de la liste dans l'onglet Rapport
+                updateDashboard();
+                showMessage(document.getElementById('global-message-area'), 'Équipement scanner ajouté avec succès.', 'bg-teal-900 text-teal-300');
+            }
+        }
+
+        /**
+         * Affiche la liste des scanners enregistrés.
+         */
+        function renderScanners() {
+            const inventoryDiv = document.getElementById('scanners-inventory');
+            const noScannersMsg = document.getElementById('no-scanners-msg'); 
+            const scanners = getItems(INVENTORY_KEY);
+            
+            if (!inventoryDiv || !noScannersMsg) return;
+
+            inventoryDiv.innerHTML = '';
+            inventoryDiv.appendChild(noScannersMsg);
+
+            if (scanners.length === 0) {
+                noScannersMsg.classList.remove('hidden');
+                return;
+            }
+            
+            noScannersMsg.classList.add('hidden');
+
+            scanners.forEach(scanner => {
+                const card = document.createElement('div');
+                card.className = 'p-4 bg-slate-800 rounded-lg shadow-md border-l-4 border-teal-500 flex justify-between items-center';
+                
+                card.innerHTML = `
+                    <div>
+                        <p class="text-lg font-bold text-teal-300">${scanner.name}</p>
+                        <p class="text-sm text-slate-400">Modèle: ${scanner.model} / Fabricant: ${scanner.manufacturer}</p>
+                        <p class="text-xs text-slate-500 mt-1">
+                            ${scanner.year} - ${scanner.location} (Ajouté le: ${scanner.date_added})
+                        </p>
+                    </div>
+                    <button onclick="deleteScanner(${scanner.id}, '${scanner.name.replace(/'/g, "\\'")}')" 
+                            class="px-3 py-1 text-sm bg-red-600 hover:bg-red-700 text-white font-medium rounded-md transition duration-150 shadow">
+                        Supprimer
+                    </button>
+                `;
+                inventoryDiv.appendChild(card);
+            });
+        }
+        
+        /**
+         * Supprime un scanner.
+         */
+        function deleteScanner(id, name) {
+            if (window.confirm(`Êtes-vous sûr de vouloir supprimer le scanner "${name}" de l'inventaire ? Tous les rapports liés resteront.`)) {
+                let scanners = getItems(INVENTORY_KEY);
+                scanners = scanners.filter(s => s.id !== id);
+                if (saveItems(INVENTORY_KEY, scanners)) {
+                    renderScanners();
+                    populateScannerSelect();
+                    updateDashboard();
+                    showMessage(document.getElementById('global-message-area'), `Scanner "${name}" supprimé.`, 'bg-red-900 text-red-300');
+                }
+            }
+        }
+        
+        /**
+         * Génère les options d'année pour la liste déroulante (1990 à aujourd'hui).
+         */
+        function populateYearSelect() {
+            const yearSelect = document.getElementById('year');
+            const currentYear = new Date().getFullYear();
+            yearSelect.innerHTML = '<option value="">Sélectionner une année</option>';
+            
+            for (let year = currentYear; year >= 1990; year--) {
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = year;
+                if (year === currentYear) option.selected = true;
+                yearSelect.appendChild(option);
+            }
+        }
+        
+        // --- GESTION DES RAPPORTS ---
+
+        /**
+         * Remplir la liste déroulante du formulaire de rapport avec les scanners de l'inventaire.
+         */
+        function populateScannerSelect() {
+            const selectEl = document.getElementById('report_scanner_id');
+            const hintEl = document.getElementById('scanner-link-hint');
+            const scanners = getItems(INVENTORY_KEY);
+            
+            selectEl.innerHTML = '<option value="">Sélectionner un scanner...</option>';
+
+            if (scanners.length === 0) {
+                hintEl.classList.remove('hidden');
+                selectEl.disabled = true;
+            } else {
+                hintEl.classList.add('hidden');
+                selectEl.disabled = false;
+                scanners.forEach(scanner => {
+                    const option = document.createElement('option');
+                    option.value = scanner.id;
+                    option.textContent = `${scanner.name} (${scanner.model})`;
+                    selectEl.appendChild(option);
+                });
+            }
+        }
+
+        /**
+         * Gère la soumission du formulaire de rapport de qualité.
+         */
+        function handleQualiteReport(event) {
+            event.preventDefault();
+            const form = event.target;
+            
+            const scannerId = parseInt(form.report_scanner_id.value);
+            const scannerName = form.report_scanner_id.options[form.report_scanner_id.selectedIndex].textContent.split('(')[0].trim();
+            
+            const newReport = {
+                id: Date.now(),
+                scannerId: scannerId,
+                scannerName: scannerName,
+                conformity: form.conformity.value,
+                maintenanceDate: form.maintenance_date.value || 'N/A',
+                reportDate: form.report_date.value,
+                notes: form.notes.value.trim()
+            };
+
+            const reports = getItems(REPORTS_KEY);
+            reports.unshift(newReport); // Ajouter en tête pour le tableau de bord
+            
+            if (saveItems(REPORTS_KEY, reports)) {
+                form.reset();
+                // Rétablir la date du rapport au jour J si elle était vide
+                document.getElementById('report_date').valueAsDate = new Date(); 
+                renderReports();
+                updateDashboard();
+                showMessage(document.getElementById('global-message-area'), 'Rapport de qualité enregistré avec succès.', 'bg-indigo-900 text-indigo-300');
+            }
+        }
+
+        /**
+         * Affiche la liste des rapports enregistrés et les 5 derniers pour le Dashboard.
+         */
+        function renderReports() {
+            const historyListDiv = document.getElementById('reports-history-list');
+            const latestListDiv = document.getElementById('latest-reports-list');
+            const reports = getItems(REPORTS_KEY);
+            
+            if (!historyListDiv || !latestListDiv) return;
+
+            // Rendu de la liste complète dans l'onglet Rapport
+            renderReportList(historyListDiv, reports);
+            
+            // Rendu des 5 derniers rapports dans le Dashboard
+            renderReportList(latestListDiv, reports.slice(0, 5));
+        }
+
+        /**
+         * Fonction utilitaire pour rendre une liste de rapports dans un conteneur donné.
+         */
+        function renderReportList(listDiv, reports) {
+            listDiv.innerHTML = '';
+            
+            if (reports.length === 0) {
+                listDiv.innerHTML = '<p class="text-center p-4 bg-slate-800 text-slate-500 rounded-lg">Aucun rapport enregistré.</p>';
+                return;
+            }
+
+            reports.forEach(report => {
+                let colorClass;
+                if (report.conformity.includes('Conforme')) colorClass = 'border-green-500';
+                else if (report.conformity.includes('Mineur')) colorClass = 'border-yellow-500';
+                else colorClass = 'border-red-500';
+
+                const card = document.createElement('div');
+                card.className = `p-4 bg-slate-800 rounded-lg shadow-md border-l-4 ${colorClass}`;
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="font-bold text-teal-300">${report.scannerName}</p>
+                            <p class="text-sm text-slate-400">Conformité : ${report.conformity}</p>
+                            <p class="text-sm text-slate-500">Maintenance prévue : ${report.maintenanceDate}</p>
+                            <p class="text-xs text-slate-500 mt-1">Rapport du : ${report.reportDate}</p>
+                            ${report.notes ? `<p class="text-sm text-slate-300 mt-2 italic">Notes : ${report.notes}</p>` : ''}
+                        </div>
+                        <button onclick="deleteReport(${report.id})"
+                            class="px-3 py-1 text-sm bg-red-600 hover:bg-red-700 text-white rounded-md shadow transition duration-150">
+                            Supprimer
+                        </button>
+                    </div>
+                `;
+                listDiv.appendChild(card);
+            });
+        }
+        
+        /**
+         * Supprime un rapport.
+         */
+        function deleteReport(id) {
+             if (window.confirm(`Êtes-vous sûr de vouloir supprimer ce rapport de qualité ?`)) {
+                let reports = getItems(REPORTS_KEY);
+                reports = reports.filter(r => r.id !== id);
+                if (saveItems(REPORTS_KEY, reports)) {
+                    renderReports();
+                    updateDashboard();
+                    showMessage(document.getElementById('global-message-area'), `Rapport supprimé.`, 'bg-red-900 text-red-300');
+                }
+            }
+        }
+
+        // --- GESTION DU DASHBOARD ---
+
+        /**
+         * Met à jour les widgets du tableau de bord.
+         */
+        function updateDashboard() {
+            const scanners = getItems(INVENTORY_KEY);
+            const reports = getItems(REPORTS_KEY);
+            
+            // Total Scanners
+            document.getElementById('dashboard-total-scanners').textContent = scanners.length;
+            
+            // Non-Conformes et Maintenance
+            let nonConformCount = 0;
+            let maintenanceCount = 0;
+            
+            reports.forEach(report => {
+                if (report.conformity.includes('Non Conforme')) {
+                    nonConformCount++;
+                }
+                if (report.maintenanceDate !== 'N/A' && new Date(report.maintenanceDate) > new Date()) {
+                    maintenanceCount++;
+                }
+            });
+
+            document.getElementById('dashboard-non-conform').textContent = nonConformCount;
+            document.getElementById('dashboard-maintenance-count').textContent = maintenanceCount;
+        }
+
+
+        // --- CALCULS (Placeholders) ---
+
+        function handleDoseRateCalculation(event) {
+            event.preventDefault();
+            // Ici, vous implémenteriez la logique de calcul physique
+            document.getElementById('dose-rate-result').textContent = "Résultat : 0.05 mSv/h (Logique à implémenter)";
+            showMessage(document.getElementById('global-message-area'), 'Calcul du taux de dose simulé.', 'bg-green-900 text-green-300');
+        }
+
+        function handleEfficiencyCalculation(event) {
+            event.preventDefault();
+            // Ici, vous implémenteriez la logique de calcul physique
+            document.getElementById('efficiency-result').textContent = "Résultat : 45% (Logique à implémenter)";
+            showMessage(document.getElementById('global-message-area'), 'Calcul d\'efficacité simulé.', 'bg-yellow-900 text-yellow-300');
+        }
+
+        // --- UTILITAIRE MESSAGE ---
+        function showMessage(element, message, bgClass) {
+            element.textContent = message;
+            element.className = `mt-4 text-center p-3 rounded-lg text-sm font-medium transition-all duration-300 ${bgClass}`;
+            element.classList.remove('hidden');
+            setTimeout(() => {
+                element.classList.add('hidden');
+                element.className = 'mt-3 text-center text-sm font-medium hidden';
+            }, 5000);
+        }
+
+        // --- GESTION DES ONGLET (TABS) ---
+        document.querySelectorAll('.tab-button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Masquer tous les contenus
+                document.querySelectorAll('.view-content').forEach(v => v.classList.add('hidden'));
+                // Afficher le contenu ciblé
+                document.getElementById(btn.dataset.target).classList.remove('hidden');
+
+                // Désactiver tous les boutons et activer celui sélectionné
+                document.querySelectorAll('.tab-button').forEach(b =>
+                    b.classList.remove('bg-teal-600','text-white')
+                );
+                btn.classList.add('bg-teal-600','text-white');
+            });
+        });
+
+        // --- INITIALISATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialiser les écouteurs de formulaires
+            document.getElementById('add-scanner-form').addEventListener('submit', handleAddOrUpdateScanner);
+            document.getElementById('dose-rate-form').addEventListener('submit', handleDoseRateCalculation);
+            document.getElementById('efficiency-form').addEventListener('submit', handleEfficiencyCalculation);
+            document.getElementById('qualite-report-form').addEventListener('submit', handleQualiteReport);
+
+            // Pré-remplir les données
+            populateYearSelect();
+            renderScanners();
+            populateScannerSelect();
+            renderReports(); // Affiche les rapports dans les deux vues (Historique et Dashboard)
+            updateDashboard();
+
+            // Mettre la date du rapport à aujourd'hui par défaut
+            document.getElementById('report_date').valueAsDate = new Date();
+
+            // Afficher l'onglet par défaut (Dashboard)
+            document.getElementById('tab-dashboard').click(); 
+        });
+    </script>
+</body>
+</html>
